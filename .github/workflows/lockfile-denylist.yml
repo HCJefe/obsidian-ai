@@ -1,0 +1,58 @@
+name: Lockfile Deny-List
+
+on:
+  pull_request:
+    paths:
+      - '**/package-lock.json'
+      - '**/yarn.lock'
+      - '**/pnpm-lock.yaml'
+  push:
+    branches: [main, master, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Block compromised package versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Scan lockfiles for known-compromised versions
+        run: |
+          set -e
+          DENIED=(
+            'axios@1.14.1'
+            'axios@0.30.4'
+            'plain-crypto-js'
+            'mcp-remote@0.1.0'
+          )
+          FOUND=0
+          for pkg in "${DENIED[@]}"; do
+            name="${pkg%@*}"
+            ver="${pkg##*@}"
+            if [ "$name" = "$ver" ]; then
+              # Name-only ban (any version)
+              if grep -r --include='package-lock.json' --include='yarn.lock' --include='pnpm-lock.yaml' -l "\"$name\"" . 2>/dev/null | head -1 | grep -q .; then
+                echo "::error::Banned package present in lockfile: $name"
+                FOUND=1
+              fi
+            else
+              # Specific version ban
+              if grep -rE --include='package-lock.json' "\"$name\": *\{[^}]*\"version\": *\"$ver\"" . 2>/dev/null | head -1 | grep -q .; then
+                echo "::error::Compromised version in lockfile: $name@$ver"
+                FOUND=1
+              fi
+              if grep -rE --include='yarn.lock' "^$name@[^:]*:\s*$" -A 1 . 2>/dev/null | grep -qE "version \"$ver\""; then
+                echo "::error::Compromised version in yarn.lock: $name@$ver"
+                FOUND=1
+              fi
+            fi
+          done
+          if [ "$FOUND" = "1" ]; then
+            echo ""
+            echo "::error::Supply-chain compromise detected. Remove banned versions from lockfile."
+            exit 1
+          fi
+          echo "Lockfile deny-list scan: CLEAN"

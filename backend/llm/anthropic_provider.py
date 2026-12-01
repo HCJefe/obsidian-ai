@@ -238,7 +238,9 @@ class AnthropicProvider(BaseLLMProvider):
 
     async def list_models(self) -> list[dict]:
         # Anthropic doesn't have a models listing API
+        # Updated 04/20/2026: added Opus 4.7 (GA 04/16/2026).
         return [
+            {"id": "claude-opus-4-7-20260416", "name": "Claude Opus 4.7"},
             {"id": "claude-opus-4-6", "name": "Claude Opus 4.6"},
             {"id": "claude-sonnet-4-6", "name": "Claude Sonnet 4.6"},
             {"id": "claude-haiku-4-5-20251001", "name": "Claude Haiku 4.5"},

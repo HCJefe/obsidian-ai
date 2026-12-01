@@ -418,6 +418,7 @@ def _build_artifact_context(past_messages) -> str:
 # Cost per 1M tokens in USD (input, output). Covers common models; unknown models return None.
 _MODEL_COST_PER_1M: dict[str, tuple[float, float]] = {
     # Anthropic — Claude 4.x
+    "claude-opus-4-7-20260416":     (15.0,   75.0),  # Added 04/20/2026: Opus 4.7 (GA 04/16/2026), matches 4.6 pricing
     "claude-opus-4-6":              (15.0,   75.0),
     "claude-sonnet-4-6":            (3.0,    15.0),
     "claude-haiku-4-5-20251001":    (0.8,    4.0),
